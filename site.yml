@@ -1,0 +1,49 @@
+---
+- name: Install packages on debian
+  hosts: debian
+  handlers:
+    - name: Handle
+      debug:
+        msg: Handle it
+  tasks:
+    - name: Try to fail
+      block:
+      - name: Fail me
+        local_action: ansible.builtin.fail
+        args:
+          msg: ERROR
+        when: fail_me == True
+      rescue:
+        - name: Rescue task
+          debug:
+            msg: rescued
+          changed_when: fail_me == True
+          notify: Handle
+    - name: Install git
+      ansible.builtin.apt:
+        name: git
+        state: absent
+      notify: Handle
+- name: Faster tasks
+  hosts: prod
+  serial: 10
+  tasks:
+    - name: Ping me
+      ansible.builtin.apt:
+        name: git
+        state: present
+      delegate_to: container_1
+
+- name: Loop tasks
+  hosts: all:!debian
+  tasks:
+    - name: Print counter
+      debug:
+        msg: "{{ item }}"
+      loop: "{{ counter_list | list }}"
+      run_once: true
+    - name: Execute command
+      ansible.builtin.shell: ls
+      failed_when: result.rc != 0
+      changed_when: result.rc != 0
+      register: result
